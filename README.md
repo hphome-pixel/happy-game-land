@@ -13,3 +13,5 @@ GitHub Pages / iPad 版
 6. 在 iPad 的 Safari 開啟網站，選擇分享 → 加入主畫面。
 
 此遊戲不需要伺服器、登入或 API key。紀錄保存在使用中的瀏覽器／裝置。首次連線載入後可嘗試離線遊玩，實際快取與音效播放受 iPad 瀏覽器行為影響。
+
+Redeploy GitHub Pages
