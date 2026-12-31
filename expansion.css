@@ -180,3 +180,11 @@ body[data-page=memory] #app,body[data-page=block] #app{position:relative;isolati
 .block-warning button{flex:1 1 auto;min-height:44px}
 .block-warning .primary{background:#94764f;color:#fff7e8}
 @media(prefers-reduced-motion:reduce){.block-cell.clearing{animation:none!important}}
+
+/* V1.5.4: destructive actions are separated from everyday controls. */
+.block-confirm-actions .primary{flex:1 1 auto;min-height:48px}
+.block-confirm-actions .block-destructive{
+ flex:1 1 auto;min-height:48px;
+ color:#884f42;background:#f0e1d9;border:1.5px solid #c3a096;box-shadow:0 2px 0 #c3a096;
+}
+.block-finish-safe{justify-self:center;min-height:44px;color:#884f42;background:#ede2d3;border:1px solid #c4aa9b}
