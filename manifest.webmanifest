@@ -1,1 +1,26 @@
-{"name":"棋棋樂園 Happy Chess Land","short_name":"棋棋樂園","lang":"zh-Hant","start_url":"./","scope":"./","display":"standalone","orientation":"any","theme_color":"#f6efdc","background_color":"#f6efdc","icons":[{"src":"icon.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "Happy Game Land｜歡樂遊戲樂園",
+  "short_name": "Game Land",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#f6efdc",
+  "background_color": "#f6efdc",
+  "icons": [
+    {
+      "src": "icon.png?v=1.2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png?v=1.2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "description": "歡樂遊戲樂園 · Family mini games"
+}

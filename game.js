@@ -98,12 +98,27 @@ function rank(s,p,list){return list.map(m=>{let t=apply(s,m,true);return {m,t,v:
 function chooseAI(s,difficulty='normal',rng=Math.random){
  let p=s.turn,all=moves(s,p);if(!all.length)return null;if(all.length===1)return all[0];
  if(s.type==='classic'&&s.n===3&&difficulty==='master')return exactClassic(s);
- let ranked=rank(s,p,all),immediate=ranked.filter(x=>x.t.winner===p);if(immediate.length&&(difficulty!=='easy'||rng()<.82))return immediate[0].m;
- if(difficulty==='easy'){let pool=ranked.slice(0,Math.min(ranked.length,Math.max(4,Math.ceil(ranked.length*.28))));return pool[Math.floor(rng()*pool.length)].m}
- // Look ahead: opponent tactical reply, then best counter-move for expert on a limited beam.
- let limit=difficulty==='normal'?5:difficulty==='hard'?10:12;
- let cand=ranked.slice(0,limit),scored=[];
- // Tactical defense: include all moves that occupy an immediate opposing win location.
+ let ranked=rank(s,p,all),immediate=ranked.filter(x=>x.t.winner===p);
+ if(difficulty==='easy'||difficulty==='normal'){
+  const bear=difficulty==='normal',q=other(p);
+  if(immediate.length&&(immediate.length===ranked.length||rng()<(bear?.96:.88)))return immediate[0].m;
+  let candidates=ranked.filter(x=>x.t.winner!==p&&x.t.winner!==q);
+  if(!candidates.length)candidates=ranked;
+  let pool=candidates.slice(0,bear?12:10);
+  if(s.type==='gomoku'||s.type==='classic'){
+   const enemy={...s,turn:q};
+   for(const m of moves(enemy))if(apply(enemy,m,true)?.winner===q){
+    const x=candidates.find(x=>x.m.to===m.to);if(x&&!pool.includes(x))pool.push(x)
+   }
+  }
+  const safe=pool.filter(x=>x.t.winner||!moves(x.t).some(m=>apply(x.t,m,true)?.winner===q));
+  const risky=pool.filter(x=>!safe.includes(x));
+  const choices=(safe.length&&(!risky.length||rng()<(bear?.84:.72))?safe:risky.length?risky:pool).slice(0,bear?3:5);
+  return choices[Math.min(choices.length-1,Math.floor(rng()**(bear?1.9:1.45)*choices.length))].m;
+ }
+ if(immediate.length)return immediate[0].m;
+ // Fox and Owl retain tactical look-ahead; only Bunny and Bear use the gentler policy.
+ let cand=ranked.slice(0,difficulty==='hard'?10:12),scored=[];
  if(s.type==='gomoku'||s.type==='classic'){let threatState={...s,turn:other(p)};let threats=moves(threatState).filter(m=>apply(threatState,m,true)?.winner===other(p));for(let m of threats){let candidate=ranked.find(x=>x.m.to===m.to);if(candidate&&!cand.includes(candidate))cand.push(candidate)}}
  for(let x of cand){if(x.t.winner){scored.push({...x,final:x.v});continue}let reply=rank(x.t,other(p),moves(x.t));let worst=reply.length?-reply[0].v:x.v;let val=worst*.86+x.v*.14;
   if(difficulty==='master'&&reply.length&&worst>-9000000&&s.type!=='gomoku'){
