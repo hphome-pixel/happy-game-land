@@ -130,3 +130,53 @@ body[data-page=memory] #app,body[data-page=block] #app{position:relative;isolati
 .block-cell.block-hint{outline:3px solid #f8c859;outline-offset:-3px;background:#fff0a3!important;box-shadow:inset 0 0 14px #f8a83599;animation:block-hint-pulse 1.5s ease-in-out infinite}
 @keyframes block-hint-pulse{50%{outline-color:#fff4ad;box-shadow:inset 0 0 5px #f8a83599}}
 @media(prefers-reduced-motion:reduce){.block-cell.block-hint{animation:none}}
+
+/* V1.5.3: soft candy palette; readable ice and static, low-glare feedback. */
+.block-theme-jelly .block-board{
+ background:linear-gradient(145deg,#8a839b,#716a83);
+ border-color:#a7a0b6 #746d87 #625b75 #9890a7;
+ box-shadow:0 6px 0 #625b74,0 10px 20px #57506626,inset 0 2px 3px #5e576b35;
+}
+.block-theme-jelly .block-cell{
+ background:linear-gradient(145deg,#c1bccf,#aea9bf);
+ border-color:#8e879f;
+ box-shadow:inset 0 1px 2px #6b617a40,0 1px 0 #ada6bc38;
+}
+.block-theme-jelly .bc1{--cube-light:#d3a0a6;--cube-main:#ba737e;--cube-dark:#8e505e}
+.block-theme-jelly .bc2{--cube-light:#dfc080;--cube-main:#c5a052;--cube-dark:#957638}
+.block-theme-jelly .bc3{--cube-light:#a5c29c;--cube-main:#779d6d;--cube-dark:#506f4d}
+.block-theme-jelly .bc4{--cube-light:#9abbd2;--cube-main:#6595b4;--cube-dark:#476c87}
+.block-theme-jelly .bc5{--cube-light:#ad9acb;--cube-main:#8068aa;--cube-dark:#5a477d}
+.block-theme-jelly .bc6{--cube-light:#d9ae89;--cube-main:#c28b60;--cube-dark:#905d3d}
+.block-theme-jelly .block-cell.filled,.block-theme-jelly .block-cell.block-preview,.block-theme-jelly .block-cube{
+ background:linear-gradient(148deg,var(--cube-light),var(--cube-main) 55%,var(--cube-dark));
+ border:1px solid var(--cube-dark);border-radius:8px;
+ box-shadow:inset 0 1px 1px #fff3,inset 0 -3px 3px #32263d26,0 1px 2px #574f643b;
+}
+.block-theme-jelly .block-cell.filled:after,.block-theme-jelly .block-cube:after{border-color:#fff2}
+.block-theme-jelly .block-cell.icy:not(.filled):not(.block-preview){background:linear-gradient(145deg,#b2c9d4,#a0bac9);border-color:#7794a7}
+.block-theme-jelly .block-cell.icy span{color:#30576d;text-shadow:0 1px 0 #d5e1e8}
+.block-theme-jelly .block-cell.icy.filled span{color:#f1e9da;text-shadow:0 1px 2px #25384b,0 0 2px #25384b}
+.block-theme-jelly .block-tray{background:#b0aabd;border-color:#c2bbcc;box-shadow:0 4px 0 #91899e}
+.block-theme-jelly .block-tray-slot{background:#d0cbd8;border-color:#aaa2b8}
+.block-theme-jelly .block-tray-slot:disabled{background:#c3bdcc}
+.block-theme-jelly .block-tray-slot.selected{background:#d0d8c6;border-color:#819779;box-shadow:0 0 0 2px #a1ad94}
+.block-theme-jelly .block-used{color:#637b61}
+.block-theme-jelly .block-score{background:linear-gradient(150deg,#e0d9d0,#d2c9c0);border-color:#c9c0b6;box-shadow:0 3px 0 #b4aa9d}
+.block-theme-jelly .block-notice{background:#d9dfcd;border-color:#bbc6ad}
+.block-theme-jelly .block-controls{background:#ded8d1;border-color:#c9c0b6;box-shadow:0 3px 0 #b4aa9d}
+.block-theme-jelly .block-controls .secondary{background:#e4ddd1;border-color:#bfb5a6;box-shadow:0 2px 0 #bfb5a6}
+.block-cell.clearing{animation:block-clear-soft .46s ease both}
+@keyframes block-clear-soft{
+ 0%{box-shadow:inset 0 0 0 3px #af9365;background:#d4bd8a}
+ 55%{box-shadow:inset 0 0 0 2px #c3ac80;background:#d9c79d}
+ 100%{box-shadow:inset 0 0 0 0 transparent}
+}
+.block-cell.block-hint{outline:3px solid #977039;outline-offset:-3px;background:#cdbb92!important;box-shadow:inset 0 0 0 1px #b39861;animation:none}
+.block-cell.block-warning-cell{outline:3px dashed #9a613a!important;outline-offset:-4px;box-shadow:inset 0 0 0 2px #c3a07e}
+.block-notice.block-notice-warning{background:#e4d3b7;color:#725132;border-color:#c6a77e}
+.block-warning{width:100%;max-width:590px;display:grid;gap:7px;padding:9px;border-radius:14px;background:#e4d3b7;border:1px solid #c6a77e;color:#725132;font-size:.82rem;font-weight:850;text-align:center}
+.block-warning>div{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.block-warning button{flex:1 1 auto;min-height:44px}
+.block-warning .primary{background:#94764f;color:#fff7e8}
+@media(prefers-reduced-motion:reduce){.block-cell.clearing{animation:none!important}}
