@@ -27,9 +27,10 @@ function exit(){persist();stopWork();stopAnimation();confirmIntent=null;position
 function open(){load();exit();render();window.scrollTo(0,0)}
 function setup(){persist();stopWork();stopAnimation();confirmIntent=null;position=null;selected=-1;highlight=null;screen='setup';notice='';closeModal();render();window.scrollTo(0,0)}
 function home(){goHome()}
-function start(){
- stopWork();stopAnimation();confirmIntent=null;position=E.newGame(variant);undoSnapshot=null;pendingUndo=null;selected=-1;highlight=null;notice='';recorded=false;screen='play';closeModal();persist();render();window.scrollTo(0,0)
+function start(starter=1){
+ stopWork();stopAnimation();confirmIntent=null;position=E.newGame(variant);position.turn=starter;undoSnapshot=null;pendingUndo=null;selected=-1;highlight=null;notice='';recorded=false;screen='play';closeModal();persist();render();window.scrollTo(0,0);scheduleAI()
 }
+function requestStart(){FirstTurn.choose('dark',opponent,p=>start(p))}
 function resumeGame(){
  if(screen!=='setup'||!validSave(resume))return;
  let saved=resume;stopWork();stopAnimation();confirmIntent=null;applyConfig(saved.config);position=saved.position;
@@ -50,7 +51,7 @@ function piece(p,opts={}){
 function previewPiece(skin,p){return '<img class="dark-preview-piece" src="dark-'+skin+'-'+p+'.webp" alt="" draggable="false">'}
 function rules(){
  modal('<h2>'+T('暗棋玩法','How to play')+'</h2><ul>'+[
- T('雙方輪流翻棋、移動或吃棋。第一顆翻開的棋子決定玩家 1 的陣營；另一方取得另一個陣營。','Take turns flipping, moving or capturing. The first revealed piece assigns player 1 its side and the other player gets the opposite side.'),
+ T('雙方輪流翻棋、移動或吃棋。第一顆翻開的棋子決定先手玩家的陣營；另一方取得另一個陣營。','Take turns flipping, moving or capturing. The first revealed piece assigns the starting player its side and the other player gets the opposite side.'),
  T('只能移動自己已翻開的棋子；一般棋子沿上下左右移動一格，或吃相同等級／較低等級的敵棋。未翻開的棋子不能移動或被吃。','Move only your own revealed pieces. Ordinary pieces move one orthogonal square or capture an enemy of equal/lower rank. Face-down pieces cannot be moved or captured.'),
  T('特例：兵／卒可吃將／帥，將／帥不能吃兵／卒。','Exception: soldiers capture kings, but kings cannot capture soldiers.'),
  T('炮／砲移動到空格時只能走一格；吃棋時沿直線隔著恰好一顆棋子（不論是否翻開），可吃任何已翻開的敵棋。','Cannons move one square into an empty space. To capture a revealed enemy of any rank, jump over exactly one occupied square in a straight line. The screen may be face-down.'),
@@ -132,7 +133,7 @@ function cell(i){
 }
 function setupHTML(){
  const saved=validSave(resume);
- return '<main class="ipad-setup dark-setup"><div class="setup-nav"><button class="soft-back" data-act="home">‹ '+T('樂園','Park')+'</button><span class="connect-mode-chip">'+T('森林暗棋','Forest Dark Chess')+'</span><button class="soft-back" data-act="dark-help">'+T('玩法？','Help')+'</button></div><div class="setup-scene"><div class="setup-art"><img src="dark-cover.webp" alt="" draggable="false"><div class="setup-art-caption"><h1>'+T('森林暗棋','Forest Dark Chess')+'</h1><p>'+T('翻棋、攻守、運氣與策略','Flip, capture and strategize')+'</p></div></div><section class="setup-sheet"><h2>'+T('棋子外觀','Piece style')+'</h2><div class="dark-theme-grid">'+[['forest','森林王國','Forest kingdom'],['classic','經典木製','Traditional wood']].map(x=>'<button class="memory-choice dark-theme-choice '+(theme===x[0]?'selected':'')+'" data-act="dark-theme" data-val="'+x[0]+'" aria-pressed="'+(theme===x[0])+'"><span>'+previewPiece(x[0],'1-king')+previewPiece(x[0],'2-pawn')+'</span><b>'+T(x[1],x[2])+'</b></button>').join('')+'</div><h3 class="setup-label">'+T('棋盤','Board')+'</h3><div class="dark-option-grid">'+[['classic','經典暗棋','Classic','4 × 8 · 32'],['mini','迷你暗棋','Mini','4 × 6 · 24']].map(x=>'<button class="memory-choice '+(variant===x[0]?'selected':'')+'" data-act="dark-mode" data-val="'+x[0]+'" aria-pressed="'+(variant===x[0])+'"><b>'+T(x[1],x[2])+'</b><small>'+x[3]+' '+T('顆','pieces')+'</small></button>').join('')+'</div><h3 class="setup-label">'+T('和誰一起玩？','Who will you play?')+'</h3><div class="versus-tiles"><button class="versus-tile '+(opponent==='ai'?'selected':'')+'" data-act="dark-match" data-val="ai"><span class="versus-pawns">'+token(1,3,'forest')+'</span><b>'+T('挑戰 AI','Play AI')+'</b><small>'+T('單人','Solo')+'</small></button><button class="versus-tile '+(opponent==='two'?'selected':'')+'" data-act="dark-match" data-val="two"><span class="versus-pawns duo">'+token(1,3,'forest')+token(2,3,'forest')+'</span><b>'+T('雙人對戰','Two players')+'</b><small>'+T('同機輪流','Share this device')+'</small></button></div>'+(opponent==='ai'?'<div class="opponent-tiles">'+lvls.map((l,i)=>'<button class="opponent-tile '+(level===l[0]?'selected':'')+'" data-act="dark-level" data-val="'+l[0]+'" aria-pressed="'+(level===l[0])+'"><span class="opponent-level">'+l[1]+'</span><b>'+T(l[2],l[3])+'</b><small>'+T(l[4],l[5])+'</small></button>').join('')+'</div>':'')+'<div class="dark-settings">'+toggleRow(T('顯示棋子等級','Show ranks'),'dark-ranks',ranks)+toggleRow(T('顯示可移動位置','Show legal moves'),'dark-assist',assist)+'</div><div class="setup-cta">'+(saved?'<button class="primary big-primary" data-act="dark-resume">'+T('繼續上次','Resume saved game')+' ›</button><button class="secondary" data-act="dark-start">'+T('開始新局','Start new game')+'</button>':'<button class="primary big-primary" data-act="dark-start">'+T('開始遊戲','Play now')+' ›</button>')+'</div></section></div></main>'
+ return '<main class="ipad-setup dark-setup"><div class="setup-nav"><button class="soft-back" data-act="home">‹ '+T('樂園','Park')+'</button><span class="connect-mode-chip">'+T('森林暗棋','Forest Dark Chess')+'</span><button class="soft-back" data-act="dark-help">'+T('玩法？','Help')+'</button></div><div class="setup-scene"><div class="setup-art"><img src="dark-cover.webp" alt="" draggable="false"><div class="setup-art-caption"><h1>'+T('森林暗棋','Forest Dark Chess')+'</h1><p>'+T('翻棋、攻守、運氣與策略','Flip, capture and strategize')+'</p></div></div><section class="setup-sheet"><h2>'+T('棋子外觀','Piece style')+'</h2><div class="dark-theme-grid">'+[['forest','森林王國','Forest kingdom'],['classic','經典木製','Traditional wood']].map(x=>'<button class="memory-choice dark-theme-choice '+(theme===x[0]?'selected':'')+'" data-act="dark-theme" data-val="'+x[0]+'" aria-pressed="'+(theme===x[0])+'"><span>'+previewPiece(x[0],'1-king')+previewPiece(x[0],'2-pawn')+'</span><b>'+T(x[1],x[2])+'</b></button>').join('')+'</div><h3 class="setup-label">'+T('棋盤','Board')+'</h3><div class="dark-option-grid">'+[['classic','經典暗棋','Classic','4 × 8 · 32'],['mini','迷你暗棋','Mini','4 × 6 · 24']].map(x=>'<button class="memory-choice '+(variant===x[0]?'selected':'')+'" data-act="dark-mode" data-val="'+x[0]+'" aria-pressed="'+(variant===x[0])+'"><b>'+T(x[1],x[2])+'</b><small>'+x[3]+' '+T('顆','pieces')+'</small></button>').join('')+'</div><h3 class="setup-label">'+T('和誰一起玩？','Who will you play?')+'</h3><div class="versus-tiles"><button class="versus-tile '+(opponent==='ai'?'selected':'')+'" data-act="dark-match" data-val="ai"><span class="versus-pawns">'+token(1,3,'forest')+'</span><b>'+T('挑戰 AI','Play AI')+'</b><small>'+T('單人','Solo')+'</small></button><button class="versus-tile '+(opponent==='two'?'selected':'')+'" data-act="dark-match" data-val="two"><span class="versus-pawns duo">'+token(1,3,'forest')+token(2,3,'forest')+'</span><b>'+T('雙人對戰','Two players')+'</b><small>'+T('同機輪流','Share this device')+'</small></button></div>'+(opponent==='ai'?''+AIDifficulty.tiles('dark-level',level,{details:true})+'':'')+FirstTurn.markup('dark',opponent)+'<div class="dark-settings">'+toggleRow(T('顯示棋子等級','Show ranks'),'dark-ranks',ranks)+toggleRow(T('顯示可移動位置','Show legal moves'),'dark-assist',assist)+'</div><div class="setup-cta">'+(saved?'<button class="primary big-primary" data-act="dark-resume">'+T('繼續上次','Resume saved game')+' ›</button><button class="secondary" data-act="dark-start">'+T('開始新局','Start new game')+'</button>':'<button class="primary big-primary" data-act="dark-start">'+T('開始遊戲','Play now')+' ›</button>')+'</div></section></div></main>'
 }
 function capturedBy(p){
  let side=position.teams[p];if(!side)return [];
@@ -178,8 +179,8 @@ function action(a,v){
  case 'dark-level':if(screen==='setup'&&lvls.some(l=>l[0]===v)){level=v;persist();render()}break;
  case 'dark-ranks':if(screen==='setup'){ranks=!ranks;persist();render()}break;
  case 'dark-assist':if(screen==='setup'){assist=!assist;persist();render()}break;
- case 'dark-start':if(screen==='setup'){if(validSave(resume))confirmNew();else start()}break;
- case 'dark-confirm':if(menuOver&&confirmIntent?.id===String(v)&&confirmIntent.resume===resume&&screen==='setup'){confirmIntent=null;start()}break;
+ case 'dark-start':if(screen==='setup'){if(validSave(resume))confirmNew();else requestStart()}break;
+ case 'dark-confirm':if(menuOver&&confirmIntent?.id===String(v)&&confirmIntent.resume===resume&&screen==='setup'){confirmIntent=null;closeModal();requestStart()}break;
  case 'dark-cancel':if(confirmIntent?.id===String(v)){confirmIntent=null;closeModal()}break;
  case 'dark-resume':resumeGame();break;
  case 'dark-cell':if(screen==='play')cell(Number(v));break;
@@ -188,7 +189,7 @@ function action(a,v){
  case 'dark-hint':if(screen==='play'&&position&&!position.winner&&!thinking&&!hinting&&!animating&&!(opponent==='ai'&&position.turn===2))requestMove('hint');break;
  case 'dark-undo':undo();break;
  case 'dark-back':if(screen==='play')setup();break;
- case 'dark-next':if(screen==='play'&&position?.winner&&!animating)start();break;
+ case 'dark-next':if(screen==='play'&&position?.winner&&!animating)requestStart();break;
  }
 }
 return {action,markup:()=>screen==='play'&&position?playHTML():setupHTML(),exit,home};

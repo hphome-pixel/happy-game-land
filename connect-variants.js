@@ -3,7 +3,7 @@
 'use strict';
 const C=ConnectRules,{ROWS,COLS,SIZE}=C,ORDER=[3,2,4,1,5,0,6],MODES=['classic','pop','flip'];
 const modeOf=s=>s.variant||'classic';
-function newGame(variant='classic'){let s={...C.newGame(),variant:MODES.includes(variant)?variant:'classic',gravity:1,flips:[0,2,2],seen:{}};s.seen[key(s)]=1;return s}
+function newGame(variant='classic',starter=1){let s={...C.newGame(),turn:starter===2?2:1,variant:MODES.includes(variant)?variant:'classic',gravity:1,flips:[0,2,2],seen:{}};s.seen[key(s)]=1;return s}
 const key=s=>s.board.join('')+'|'+s.turn+'|'+s.gravity+'|'+s.flips?.join(',');
 function landing(s,c){if(!Number.isInteger(c)||c<0||c>=COLS)return -1;if(s.gravity!==-1)return C.landing(s.board,c);if(s.board[(ROWS-1)*COLS+c])return -1;for(let r=0;r<ROWS;r++)if(!s.board[r*COLS+c])return r*COLS+c;return -1}
 function action(a){return Number.isInteger(a)?{kind:'drop',col:a}:a}

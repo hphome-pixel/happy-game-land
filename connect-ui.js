@@ -5,7 +5,7 @@ const E=ConnectVariant;
 const variants=[["classic","經典","Classic"],["pop","抽底","Pop Out"],["flip","翻轉","Gravity Flip"]];
 let variant="classic";
 const modeName=()=>{let v=variants.find(x=>x[0]===variant);return T(v[1],v[2])};
-let screen='setup',opponent='ai',level='normal',position=null,history=[],score=[0,0,0],thinking=false,animating=false,hint=-1,hinting=false,notice='',recorded=false,job=0,cpu=null,workTimer=null,deadlineTimer=null,dropTimer=null;
+let roundStarter=1;let screen='setup',opponent='ai',level='normal',position=null,history=[],score=[0,0,0],thinking=false,animating=false,hint=-1,hinting=false,notice='',recorded=false,job=0,cpu=null,workTimer=null,deadlineTimer=null,dropTimer=null;
 const name=p=>p===1?T('莓果熊','Berry Bear'):T('蜂蜜兔','Honey Bunny');
 const disc=(p,extra='',style='')=>'<span class="c-disc c-p'+p+' '+extra+'" '+(style?'style="'+style+'"':'')+' aria-hidden="true"><i>'+ (p===1?'✦':'●') +'</i></span>';
 function clearWork(){
@@ -18,7 +18,8 @@ function clearDrop(){if(dropTimer!==null){clearTimeout(dropTimer);dropTimer=null
 function exit(){clearWork();clearDrop();position=null;screen='setup';notice='';hint=-1}
 function open(){exit();score=[0,0,0];screen='setup';render();window.scrollTo(0,0)}
 function setup(){clearWork();clearDrop();screen='setup';position=null;history=[];hint=-1;notice='';closeModal();render();window.scrollTo(0,0)}
-function start(resetScore=true){clearWork();clearDrop();if(resetScore)score=[0,0,0];position=E.newGame(variant);history=[];hint=-1;notice='';recorded=false;screen='play';closeModal();render();window.scrollTo(0,0)}
+function start(resetScore=true,starter=1){clearWork();clearDrop();if(resetScore)score=[0,0,0];roundStarter=starter;position=E.newGame(variant,starter);history=[];hint=-1;notice='';recorded=false;screen='play';closeModal();render();window.scrollTo(0,0);scheduleAI()}
+function requestStart(resetScore=true,restart=false){FirstTurn.choose('connect',opponent,p=>start(resetScore,p),{force:restart?roundStarter:null,remember:!restart})}
 function hasUnfinished(){return screen==='play'&&position&&!position.winner&&position.moves>0}
 function home(){if(hasUnfinished())confirm('home');else goHome()}
 function confirm(dest){const act='connect-'+dest+'-confirm';modal('<div class="bigicon">🍃</div><h2>'+T('確定要離開這局？','Leave this round?')+'</h2><p>'+T('目前的棋局尚未結束，離開或重玩會重新開始。','This round is unfinished. Leaving or restarting will reset it.')+'</p><div class="button-row"><button class="secondary" data-act="close">'+T('繼續玩','Keep playing')+'</button><button class="primary" data-act="'+act+'">'+T('確定','Confirm')+'</button></div>')}
@@ -59,16 +60,17 @@ function requestMove(kind){
   if(used||job!==id||position!==st||page!=='connect'||screen!=='play')return;
   used=true;if(cpu){cpu.terminate();cpu=null}if(deadlineTimer!==null){clearTimeout(deadlineTimer);deadlineTimer=null}
   const move=E.legal(st,col)?col:E.moves(st)[0];
-  workTimer=setTimeout(()=>{
-   workTimer=null;if(job!==id||position!==st||page!=='connect'||screen!=='play')return;
+  function deliver(){
+   workTimer=null;if(job!==id||position!==st||page!=='connect'||screen!=='play')return;if(menuOver||document.hidden){workTimer=setTimeout(deliver,150);return}
    thinking=false;hinting=false;
    if(move===undefined){render();return}
    if(forAI)drop(move);else{hint=move;notice=typeof move==='object'?move.kind==='flip'?T('試試翻轉重力！','Try flipping gravity!'):T('試試抽出發光欄底部棋子！','Try the glowing bottom counter!'):T('試試發光的欄位！','Try the glowing column!');render()}
-  },Math.max(0,(forAI?450:120)-(Date.now()-begin)))
+  }
+  workTimer=setTimeout(deliver,Math.max(0,(forAI?450:120)-(Date.now()-begin)))
  }
  function fallback(){if(used||job!==id)return;try{done(E.chooseAI(st,forAI?level:'hard',{ms:80,depth:4}))}catch(err){done(null)}}
  try{
-  cpu=new Worker('connect-worker.js?v=1.5.2');
+  cpu=new Worker('connect-worker.js?v=1.8');
   cpu.onmessage=e=>{if(e.data.id===id)done(e.data.col)};
   cpu.onerror=fallback;
   cpu.postMessage({id,state:st,difficulty:forAI?level:'hard'});
@@ -82,13 +84,13 @@ function humanDrop(col){
  drop(col)
 }
 function undo(){
- if(!position||!history.length||position.winner||animating)return;
+ if(!position||!history.length||position.winner||animating||opponent==='ai'&&history.length===1&&history[0].turn===2)return;
  clearWork();position=history.pop();
  if(opponent==='ai'&&position.turn===2&&history.length)position=history.pop();
  hint=-1;notice='';closeModal();render();scheduleAI()
 }
 function setupHTML(){
- return '<main class="ipad-setup connect-setup"><div class="setup-nav"><button class="soft-back" data-act="home">‹ <span>'+T('樂園','Park')+'</span></button><div class="connect-mode-chip"><span>✦</span> '+T('森林四子棋','Forest Four')+'</div><button class="soft-back" data-act="connect-help">'+T('玩法？','Help')+'</button></div><div class="setup-scene"><div class="setup-art"><img src="connect-cover.webp" alt="" draggable="false"><div class="setup-art-caption"><h1>'+T('森林四子棋','Forest Four')+'</h1><p>'+T('7 欄 × 6 列 · 先連成四顆','7 columns × 6 rows · Connect four')+'</p></div></div><section class="setup-sheet"><h2>'+T('選擇玩法','Choose a mode')+'</h2><div class="connect-variant-options">'+variants.map(v=>'<button class="connect-variant '+(variant===v[0]?'selected':'')+'" data-act="connect-variant" data-val="'+v[0]+'"><span>'+({'classic':'●','pop':'↓','flip':'↕'}[v[0]])+'</span><b>'+T(v[1],v[2])+'</b></button>').join('')+'</div><h3 class="setup-label">'+T('和誰一起玩？','Who will you play?')+'</h3><div class="versus-tiles"><button class="versus-tile '+(opponent==='ai'?'selected':'')+'" data-act="connect-match" data-val="ai" aria-pressed="'+(opponent==='ai')+'"><span class="versus-pawns">'+token(1,3,'forest')+'</span><b>'+T('挑戰電腦','Play AI')+'</b><small>'+T('單人遊戲','Solo')+'</small></button><button class="versus-tile '+(opponent==='two'?'selected':'')+'" data-act="connect-match" data-val="two" aria-pressed="'+(opponent==='two')+'"><span class="versus-pawns duo">'+token(1,3,'forest')+token(2,3,'forest')+'</span><b>'+T('雙人對戰','Two players')+'</b><small>'+T('同機輪流','Share this device')+'</small></button></div>'+(opponent==='ai'?'<h3 class="setup-label">'+T('對手難度','Opponent')+'</h3><div class="opponent-tiles">'+lvls.map((l,i)=>'<button class="opponent-tile '+(level===l[0]?'selected':'')+'" data-act="connect-level" data-val="'+l[0]+'" aria-pressed="'+(level===l[0])+'"><span class="opponent-level">'+('●'.repeat(i+1))+'</span><b>'+T(l[2],l[3])+'</b><small>'+T(l[4],l[5])+'</small></button>').join('')+'</div>':'<div class="connect-sides-preview">'+disc(1)+'<span>'+T('輪流落子，先連成四顆。','Take turns and connect four.')+'</span>'+disc(2)+'</div>')+'<div class="setup-cta"><button class="primary big-primary" data-act="connect-start">'+T('開始遊戲','Play now')+' <span class="cta-arrow">›</span></button></div></section></div></main>'
+ return '<main class="ipad-setup connect-setup"><div class="setup-nav"><button class="soft-back" data-act="home">‹ <span>'+T('樂園','Park')+'</span></button><div class="connect-mode-chip"><span>✦</span> '+T('森林四子棋','Forest Four')+'</div><button class="soft-back" data-act="connect-help">'+T('玩法？','Help')+'</button></div><div class="setup-scene"><div class="setup-art"><img src="connect-cover.webp" alt="" draggable="false"><div class="setup-art-caption"><h1>'+T('森林四子棋','Forest Four')+'</h1><p>'+T('7 欄 × 6 列 · 先連成四顆','7 columns × 6 rows · Connect four')+'</p></div></div><section class="setup-sheet"><h2>'+T('選擇玩法','Choose a mode')+'</h2><div class="connect-variant-options">'+variants.map(v=>'<button class="connect-variant '+(variant===v[0]?'selected':'')+'" data-act="connect-variant" data-val="'+v[0]+'"><span>'+({'classic':'●','pop':'↓','flip':'↕'}[v[0]])+'</span><b>'+T(v[1],v[2])+'</b></button>').join('')+'</div><h3 class="setup-label">'+T('和誰一起玩？','Who will you play?')+'</h3><div class="versus-tiles"><button class="versus-tile '+(opponent==='ai'?'selected':'')+'" data-act="connect-match" data-val="ai" aria-pressed="'+(opponent==='ai')+'"><span class="versus-pawns">'+token(1,3,'forest')+'</span><b>'+T('挑戰電腦','Play AI')+'</b><small>'+T('單人遊戲','Solo')+'</small></button><button class="versus-tile '+(opponent==='two'?'selected':'')+'" data-act="connect-match" data-val="two" aria-pressed="'+(opponent==='two')+'"><span class="versus-pawns duo">'+token(1,3,'forest')+token(2,3,'forest')+'</span><b>'+T('雙人對戰','Two players')+'</b><small>'+T('同機輪流','Share this device')+'</small></button></div>'+(opponent==='ai'?'<h3 class="setup-label">'+T('對手難度','Opponent')+'</h3>'+AIDifficulty.tiles('connect-level',level,{details:true})+'':'<div class="connect-sides-preview">'+disc(1)+'<span>'+T('輪流落子，先連成四顆。','Take turns and connect four.')+'</span>'+disc(2)+'</div>')+FirstTurn.markup('connect',opponent)+'<div class="setup-cta"><button class="primary big-primary" data-act="connect-start">'+T('開始遊戲','Play now')+' <span class="cta-arrow">›</span></button></div></section></div></main>'
 }
 function player(p){
  const active=position.turn===p&&!position.winner&&!animating;
@@ -127,7 +129,7 @@ function action(a,v){
   case 'connect-variant':if(screen==='setup'&&variants.some(x=>x[0]===v)){variant=v;render()}break;
   case 'connect-match':if(screen==='setup'&&['ai','two'].includes(v)){opponent=v;render()}break;
   case 'connect-level':if(screen==='setup'&&lvls.some(l=>l[0]===v)){level=v;render()}break;
-  case 'connect-start':if(screen==='setup')start();break;
+  case 'connect-start':if(screen==='setup')requestStart();break;
   case 'connect-drop':if(screen==='play')humanDrop(Number(v));break;
   case 'connect-pop':if(screen==='play')humanDrop({kind:'pop',col:Number(v)});break;
   case 'connect-flip':if(screen==='play')humanDrop({kind:'flip'});break;
@@ -136,9 +138,9 @@ function action(a,v){
   case 'connect-back':if(hasUnfinished())confirm('back');else setup();break;
   case 'connect-back-confirm':setup();break;
   case 'connect-home-confirm':goHome();break;
-  case 'connect-restart':if(hasUnfinished())confirm('restart');else start(false);break;
-  case 'connect-restart-confirm':start(false);break;
-  case 'connect-next':if(position?.winner&&!animating)start(false);break;
+  case 'connect-restart':if(hasUnfinished())confirm('restart');else requestStart(false,true);break;
+  case 'connect-restart-confirm':requestStart(false,true);break;
+  case 'connect-next':if(position?.winner&&!animating)requestStart(false);break;
   case 'connect-help':rules();break;
  }
 }
